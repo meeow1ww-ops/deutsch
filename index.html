@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9e9e9e">
+<link rel="manifest" href="manifest.json">
+<title>Deutsch</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#e8e8e8;color:#333;min-height:100vh;padding-bottom:60px}
+header{background:#9e9e9e;color:#fff;padding:14px;font-size:18px;display:flex;gap:10px;align-items:center}
+header button{background:none;border:none;color:#fff;font-size:20px;padding:0 6px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#bdbdbd;z-index:5}
+nav button{flex:1;padding:14px 4px;border:none;background:none;font-size:15px;color:#222}
+nav button.active{background:#888;color:#fff}
+.post,.contact{background:#f7f7f7;margin:10px;padding:12px;border-radius:10px}
+.contact{cursor:pointer}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px}
+.av{width:40px;height:40px;border-radius:50%;background:#bbb;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;font-size:12px;color:#333;white-space:nowrap}
+.av img{width:100%;height:100%;object-fit:cover}
+.av.big{width:96px;height:96px;font-size:18px}
+.de{font-size:16px;line-height:1.5}
+.ru{color:#666;font-size:14px;border-top:1px solid #ddd;margin-top:8px;padding-top:6px;display:none}
+.ru.show{display:block}
+.small{color:#777;font-size:13px}
+.preview{color:#666;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{background:#777;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px;margin-left:6px}
+.time{font-size:11px;color:#888;margin-left:6px}
+button.g{background:#bdbdbd;border:none;border-radius:8px;padding:10px 14px;font-size:15px;color:#222;margin:6px 6px 0 0}
+button.g:disabled{opacity:.5}
+textarea,input{width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;font-size:15px;margin:4px 0;font-family:inherit;background:#fff}
+.box{padding:12px}
+label{font-size:14px;color:#555;display:block;margin-top:10px}
+.swatch{width:44px;height:36px;margin-right:6px;border:1px solid #999}
+.wrap{display:flex;flex-direction:column}
+.bub{max-width:82%;padding:9px 12px;border-radius:12px;margin:6px 10px;font-size:16px;line-height:1.4;background:#fff}
+.bub.me{background:#c8c8c8;margin-left:auto}
+.topics{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px}
+.topics button{background:#d5d5d5;border:none;border-radius:14px;padding:6px 10px;font-size:14px;color:#222}
+.answers{display:flex;flex-direction:column;gap:6px;padding:8px}
+.answers button{background:#d5d5d5;border:none;border-radius:8px;padding:11px;font-size:15px;text-align:left;color:#222}
+.hint{color:#777;text-align:center;font-size:13px;padding:6px}
+.kao{display:flex;flex-wrap:wrap;gap:6px}
+</style>
+</head>
+<body>
+<header id="head"></header>
+<div id="view"></div>
+<nav>
+<button id="t-feed" onclick="go('feed')">Лента</button>
+<button id="t-chat" onclick="go('chat')">Чаты</button>
+<button id="t-me" onclick="go('me')">Профиль</button>
+</nav>
+
+<script>
+const MIN = 60000;
+const SIX_H = 360 * MIN;
+const VERSION = 2;
+
+// ===== КАНАЛЫ-БОТЫ =====
+const CHANNELS = [
+{id:'berlin', name:'Berlin News', av:'(≧▽≦)', avatarColor:'#9e9e9e', posts:[
+ {de:"Heute scheint in Berlin die Sonne. Die Temperatur liegt bei 12 Grad.", ru:"Сегодня в Берлине светит солнце. Температура около 12 градусов."},
+ {de:"Der neue Park am Fluss ist jetzt geöffnet.", ru:"Новый парк у реки уже открыт."},
+ {de:"Viele Menschen fahren am Wochenende mit dem Fahrrad an den See.", ru:"Многие в выходные едут на велосипеде к озеру."}
+]},
+{id:'kochen', name:'Kochen mit Lena', av:'(◕ᴗ◕✿)', avatarColor:'#b0b0b0', posts:[
+ {de:"Heute mache ich Nudeln mit Tomatensoße. Das ist einfach und lecker.", ru:"Сегодня делаю пасту с томатным соусом. Это просто и вкусно."},
+ {de:"Wer kocht gern? Schreibt mir in die Kommentare!", ru:"Кто любит готовить? Пишите в комментариях!"}
+]},
+{id:'tipp', name:'Deutsch-Tipp', av:'(・_・ヾ', avatarColor:'#a0a0a0', posts:[
+ {de:"Das Wort 'Feierabend' bedeutet: die Arbeit ist vorbei.", ru:"Слово «Feierabend» значит: работа закончилась, конец рабочего дня."},
+ {de:"Lernen Sie jeden Tag zehn neue Wörter. Das hilft!", ru:"Учите каждый день по десять новых слов. Это помогает!"}
+]}
+];
+
+// ===== СОБЕСЕДНИКИ =====
+// start — через сколько минут после первого запуска контакт напишет первым
+// script — сообщения по порядку; after — пауза в минутах после предыдущего;
+// ask — если есть, переписка ждёт ответа по-русски
+const CONTACTS = [
+{name:"Anna", sub:"подруга из Берлина", av:"(｡◕‿◕｡)", start:0, script:[
+ {de:"Hallo! Wie geht es dir heute?", ru:"Привет! Как ты сегодня?", after:0, ask:["Привет! У меня всё хорошо, а у тебя?","Привет! Я немного устала."]},
+ {de:"Mir geht es gut! Hast du am Wochenende Zeit?", ru:"У меня всё хорошо! Ты на выходных свободна?", after:60, ask:["Да, есть время. Что планируешь?","К сожалению, нет, я занята."]},
+ {de:"Wir können ins Café gehen. Kommst du mit?", ru:"Можем пойти в кафе. Ты пойдёшь?", after:120, ask:["Конечно, пойду!","Я подумаю и напишу позже."]}
+]},
+{name:"Max", sub:"коллега из Мюнхена", av:"(¬‿¬)", start:30, script:[
+ {de:"Guten Morgen! Hast du die Unterlagen schon gelesen?", ru:"Доброе утро! Ты уже прочитала документы?", after:0, ask:["Доброе утро! Да, прочитала.","Нет пока, посмотрю сегодня."]},
+ {de:"Super. Können wir heute um zwei telefonieren?", ru:"Отлично. Можем сегодня в два созвониться?", after:30, ask:["Да, в два подходит.","Давай в три, если можно."]}
+]},
+{name:"Lukas", sub:"новый знакомый из Кёльна", av:"(ﾉ◕ヮ◕)ﾉ", start:60, script:[
+ {de:"Hey!", ru:"Привет!", after:0},
+ {de:"Du bist neu hier, oder?", ru:"Ты здесь новенькая, да?", after:0.3},
+ {de:"Ich bin Lukas.", ru:"Я Лукас.", after:0.2},
+ {de:"Woher kommst du?", ru:"Откуда ты?", after:0.3, ask:["Я из Москвы.","Я из Петербурга.","Пока не скажу."]},
+ {de:"Cool! Ich liebe Russland. Ist es dort kalt?", ru:"Круто! Я люблю Россию. Там холодно?", after:0.5},
+ {de:"Hahaha, ich brauche wohl eine warme Jacke.", ru:"Ха-ха, мне, похоже, нужна тёплая куртка.", after:0.2},
+ {de:"Was machst du gern in deiner Freizeit?", ru:"Чем ты любишь заниматься в свободное время?", after:0.5, ask:["Читаю книги и гуляю.","Смотрю фильмы и готовлю."]},
+ {de:"Super! Ich spiele Gitarre. Vielleicht spielen wir mal zusammen?", ru:"Супер! Я играю на гитаре. Может, как-нибудь поиграем вместе?", after:0.3},
+ {de:"Ich schreibe dir später wieder!", ru:"Я напишу тебе позже!", after:60},
+ {de:"Bis bald!", ru:"Пока!", after:90}
+]},
+{name:"Oma Hilde", sub:"бабушка из Гамбурга", av:"(˶ᵔ ᵕ ᵔ˶)", start:360, script:[
+ {de:"Mein Kind, wie geht es dir? Isst du genug?", ru:"Дитя моё, как ты? Ты достаточно ешь?", after:0, ask:["Да, бабушка, всё хорошо!","Немного устала, но всё в порядке."]},
+ {de:"Ich backe einen Apfelkuchen. Kommst du zu Besuch?", ru:"Я пеку яблочный пирог. Придёшь в гости?", after:120, ask:["Обязательно приду на выходных!","Спасибо, в следующий раз."]}
+]},
+{name:"Mia", sub:"активная подруга из Лейпцига", av:"(*^▽^*)", start:180, script:[
+ {de:"Hallo!!", ru:"Привет!!", after:0},
+ {de:"Ich bin Mia 😄", ru:"Я Миа 😄", after:0.1},
+ {de:"Wie heißt du?", ru:"Как тебя зовут?", after:0.2, ask:["Меня зовут Ира.","Меня зовут Катя.","Пока не скажу."]},
+ {de:"Schön!", ru:"Здорово!", after:0.2},
+ {de:"Ich koche heute Pizza.", ru:"Я сегодня готовлю пиццу.", after:0.3},
+ {de:"Und du? Was machst du heute?", ru:"А ты? Что ты сегодня делаешь?", after:0.2, ask:["Гуляю по городу.","Работаю, а вечером отдыхаю."]},
+ {de:"Oh, toll!", ru:"Ого, здорово!", after:0.2},
+ {de:"Ich liebe Sonne!!", ru:"Я обожаю солнце!!", after:0.2},
+ {de:"Bis später!", ru:"До встречи!", after:120}
+]},
+{name:"Jonas", sub:"сдержанный знакомый из Дрездена", av:"(´･ω･`)", start:1440, script:[
+ {de:"Hallo. Ich habe dein Profil gesehen.", ru:"Привет. Я видел твой профиль.", after:0},
+ {de:"Du lernst Deutsch, richtig?", ru:"Ты учишь немецкий, верно?", after:30, ask:["Да, учу. Пока с трудом.","Да, и мне нравится."]},
+ {de:"Das finde ich interessant. Warum lernst du Deutsch?", ru:"Мне это интересно. Почему ты учишь немецкий?", after:90, ask:["Хочу работать в Германии.","Просто нравится язык."]},
+ {de:"Verstehe. Ich lese gern Bücher auf Deutsch. Vielleicht kann ich dir helfen.", ru:"Понимаю. Я люблю читать книги на немецком. Может, смогу помочь.", after:120},
+ {de:"Sag mir, wenn du etwas nicht verstehst.", ru:"Скажи мне, если что-то не поймёшь.", after:240, ask:["Спасибо, буду спрашивать.","Пока всё понятно."]},
+ {de:"Gern. Bis bald.", ru:"Пожалуйста. До скорого.", after:600}
+]}
+];
+// ===== ТЕМЫ ДЛЯ СОБЕСЕДНИКА (ИИ) =====
+const TOPICS = {
+ free:{name:'Свободная', hint:''},
+ weather:{name:'Погода', hint:'Talk about the weather, the seasons and plans for the day.'},
+ work:{name:'Работа', hint:'Talk about work, the office, meetings and colleagues.'},
+ travel:{name:'Путешествия', hint:'Talk about travel in Germany: trains, hotels and sights.'},
+ food:{name:'Еда', hint:'Talk about food, cooking, restaurants and shopping.'},
+ grammar:{name:'Грамматика', hint:'Ask simple questions about the learner\'s day. Every few replies, add one short grammar tip in Russian after RU: (for example about articles or word order).'}
+};
+
+// ===== СОСТОЯНИЕ =====
+const DEFAULT = {
+  v: VERSION,
+  profile:{name:'Ich', username:'ich', bio:'Ich lerne Deutsch.', avatar:'', avText:'(ㆆᴗㆆ)', bg:'#e8e8e8'},
+  myPosts:[], botPosts:[], shown:{}, lastTick:0,
+  apiKey:'', topic:'free',
+  t0:0, prog:{}, seen:{}, chats:{AI:[]}
+};
+let state = Object.assign({}, DEFAULT, JSON.parse(localStorage.getItem('state') || '{}'));
+state.profile = Object.assign({}, DEFAULT.profile, state.profile);
+state.chats = state.chats || {};
+if(state.v !== VERSION){
+  // переход на новую схему: переписки с контактами сбрасываются, посты и профиль остаются
+  state.chats = {AI: (state.chats.AI) || []};
+  state.prog = {}; state.seen = {}; state.t0 = 0; state.v = VERSION;
+}
+state.chats.AI = state.chats.AI || [];
+let view = 'feed';
+let openName = null;   // имя контакта, 'AI' или null (список)
+let busy = false;
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function save(){ localStorage.setItem('state', JSON.stringify(state)); }
+function setHead(html){ document.getElementById('head').innerHTML = html; }
+function speak(t){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'de-DE'; u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+function speakMsg(name, i){ speak(state.chats[name][i].de); }
+function toggleRu(el){ el.nextElementSibling.classList.toggle('show'); }
+function avatarHTML(img, text, color, big){
+  const cls = 'av' + (big ? ' big' : '');
+  if(img) return `<div class="${cls}"><img src="${img}"></div>`;
+  return `<div class="${cls}" style="background:${color}">${esc(text || '')}</div>`;
+}
+
+// Посты каналов: по одному каждые 6 часов, пропущенные догоняются
+function tickBots(){
+  const now = Date.now();
+  const due = state.lastTick ? Math.floor((now - state.lastTick) / SIX_H) : 1;
+  if(due <= 0) return;
+  for(let k = 0; k < due; k++){
+    CHANNELS.forEach(c => {
+      const n = state.shown[c.id] || 0;
+      if(n < c.posts.length){
+        state.botPosts.push({cid:c.id, idx:n, t:now});
+        state.shown[c.id] = n + 1;
+      }
+    });
+  }
+  state.lastTick = state.lastTick ? state.lastTick + due * SIX_H : now;
+  save();
+}
+
+// Сообщения собеседников: приходят по времени, пропущенные догоняются.
+// Возвращает true, если что-то пришло.
+function syncChats(){
+  const now = Date.now();
+  if(!state.t0) state.t0 = now;
+  let changed = false;
+  CONTACTS.forEach(c => {
+    const pr = state.prog[c.name] || (state.prog[c.name] = {idx:0, last: state.t0 + c.start * MIN, waiting:false});
+    state.chats[c.name] = state.chats[c.name] || [];
+    while(!pr.waiting && pr.idx < c.script.length){
+      const item = c.script[pr.idx];
+      const due = pr.idx === 0 ? pr.last : pr.last + item.after * MIN;
+      if(due > now) break;
+      state.chats[c.name].push({from:'in', de:item.de, ru:item.ru, t:due, open:false});
+      pr.last = due;
+      pr.idx++;
+      if(item.ask) pr.waiting = true;
+      changed = true;
+    }
+  });
+  save();
+  return changed;
+}
+
+// Обновляет список и открытый чат, не трогая поля ввода в ленте и ИИ
+function refresh(){
+  if(syncChats() && view === 'chat' && openName !== 'AI') render();
+}
+
+function go(v){ view = v; openName = null; render(); }
+function openContact(i){
+  openName = CONTACTS[i].name;
+  state.seen[openName] = Date.now();
+  save();
+  render();
+}
+function openAI(){ openName = 'AI'; render(); }
+function backToChats(){ openName = null; render(); }
+  function render(){
+  syncChats();
+  ['feed','chat','me'].forEach(v => document.getElementById('t-'+v).classList.toggle('active', view === v));
+  const b = state.profile.bg;
+  const isImg = b.startsWith('data:');
+  document.body.style.backgroundColor = isImg ? '#e8e8e8' : b;
+  document.body.style.backgroundImage = isImg ? `url(${b})` : 'none';
+  document.body.style.backgroundSize = 'cover';
+  document.body.style.backgroundAttachment = 'fixed';
+  if(view === 'feed'){ setHead('Deutsch'); renderFeed(); }
+  else if(view === 'chat'){
+    if(openName) renderChat();
+    else { setHead('Чаты'); renderChats(); }
+  } else { setHead('Профиль'); renderMe(); }
+}
+
+// ----- ЛЕНТА -----
+function renderFeed(){
+  const items = [];
+  state.botPosts.forEach(bp => {
+    const c = CHANNELS.find(x => x.id === bp.cid);
+    if(c) items.push({type:'bot', c, p:c.posts[bp.idx], t:bp.t});
+  });
+  state.myPosts.forEach(p => items.push({type:'me', text:p.text, t:p.t}));
+  items.sort((a, b) => b.t - a.t);
+
+  let h = `<div class="box">
+    <textarea id="np" rows="3" placeholder="Новый пост (можно по-русски)"></textarea>
+    <button class="g" onclick="publish()">Опубликовать</button>
+  </div>`;
+  if(!items.length) h += '<p class="small" style="padding:12px">Пока пусто.</p>';
+
+  items.forEach(it => {
+    if(it.type === 'bot'){
+      h += `<div class="post">
+        <div class="ph">${avatarHTML('', it.c.av, it.c.avatarColor)}<div><b>${esc(it.c.name)}</b><div class="small">канал</div></div></div>
+        <div class="de" onclick="toggleRu(this)">${esc(it.p.de)}</div>
+        <div class="ru">${esc(it.p.ru)}</div>
+        <button class="g" onclick="speak(this.parentNode.querySelector('.de').innerText)">🔊</button>
+      </div>`;
+    } else {
+      h += `<div class="post">
+        <div class="ph">${avatarHTML(state.profile.avatar, state.profile.avText, '#bbb')}<div><b>${esc(state.profile.name)}</b><div class="small">@${esc(state.profile.username)}</div></div></div>
+        <div class="de">${esc(it.text)}</div>
+      </div>`;
+    }
+  });
+  document.getElementById('view').innerHTML = h;
+}
+
+function publish(){
+  const t = document.getElementById('np').value.trim();
+  if(!t) return;
+  state.myPosts.push({text:t, t:Date.now()});
+  save();
+  renderFeed();
+}
+
+// ----- СПИСОК ЧАТОВ -----
+function renderChats(){
+  let h = `<div class="contact" onclick="openAI()"><b>Собеседник (ИИ)</b><div class="small">говорит по-немецки, отвечайте по-русски</div></div>`;
+  const list = CONTACTS.map((c, i) => ({c, i, msgs: state.chats[c.name] || []}))
+    .filter(x => x.msgs.length)
+    .sort((a, b) => b.msgs[b.msgs.length-1].t - a.msgs[a.msgs.length-1].t);
+
+  list.forEach(({c, i, msgs}) => {
+    const seen = state.seen[c.name] || 0;
+    const unread = msgs.filter(m => m.from === 'in' && m.t > seen).length;
+    const last = msgs[msgs.length - 1];
+    const prev = last.from === 'in' ? last.de : 'Вы: ' + last.text;
+    h += `<div class="contact" onclick="openContact(${i})">
+      <div class="row">${avatarHTML('', c.av, '#bdbdbd')}
+        <div style="flex:1;min-width:0"><b>${esc(c.name)}</b>${unread ? `<span class="badge">${unread}</span>` : ''}
+        <div class="small">${esc(c.sub)}</div>
+        <div class="preview">${esc(prev)}</div></div>
+      </div></div>`;
+  });
+  if(!list.length) h += '<p class="small" style="padding:12px">Новые знакомые скоро напишут сами.</p>';
+  document.getElementById('view').innerHTML = h;
+}
+
+function msgsHTML(name){
+  return state.chats[name].map((m, i) => {
+    const time = m.t ? new Date(m.t).toTimeString().slice(0, 5) : '';
+    return m.from === 'in'
+      ? `<div class="wrap"><div class="bub" onclick="toggleBub('${name}',${i})"><span class="de">${esc(m.de)}</span>
+           <button onclick="event.stopPropagation();speakMsg('${name}',${i})" style="border:none;background:none">🔊</button><span class="time">${time}</span>
+           <div class="ru ${m.open ? 'show' : ''}">${esc(m.ru)}</div></div></div>`
+      : `<div class="wrap"><div class="bub me">${esc(m.text)}<span class="time">${time}</span></div></div>`;
+  }).join('');
+}
+
+function toggleBub(name, i){
+  const m = state.chats[name][i];
+  m.open = !m.open;
+  save();
+  renderChat();
+}
+
+// ----- ОТКРЫТЫЙ ЧАТ С КОНТАКТОМ -----
+function renderChat(){
+  if(openName === 'AI') return renderAI();
+  const c = CONTACTS.find(x => x.name === openName);
+  const pr = state.prog[c.name];
+  setHead(`<button onclick="backToChats()">←</button><span>${esc(c.name)}</span>`);
+
+  let h = `<div style="padding:6px 0">${msgsHTML(c.name)}</div>`;
+  if(pr.waiting){
+    const ask = c.script[pr.idx - 1].ask;
+    h += '<div class="answers">' + ask.map((a, i) => `<button onclick="reply(${i})">${esc(a)}</button>`).join('') + '</div>';
+  } else if(pr.idx >= c.script.length){
+    h += '<div class="hint">Переписка пока закончилась. Новые сообщения придут позже.</div>';
+  }
+  document.getElementById('view').innerHTML = h;
+  const box = document.getElementById('view');
+  box.scrollTop = box.scrollHeight;
+}
+
+function reply(i){
+  const c = CONTACTS.find(x => x.name === openName);
+  const pr = state.prog[c.name];
+  const now = Date.now();
+  state.chats[c.name].push({from:'out', text: c.script[pr.idx - 1].ask[i], t: now});
+  pr.waiting = false;
+  pr.last = now;
+  state.seen[c.name] = now;
+  syncChats();   // следующие сообщения с паузой 0 придут сразу
+  save();
+  renderChat();
+    }
+  // ----- СОБЕСЕДНИК (ИИ) -----
+function renderAI(){
+  setHead(`<button onclick="backToChats()">←</button><span>Собеседник (ИИ)</span>`);
+  let h = '<div class="topics">' + Object.keys(TOPICS).map(k =>
+    `<button onclick="setTopic('${k}')" style="${k === state.topic ? 'background:#888;color:#fff' : ''}">${TOPICS[k].name}</button>`
+  ).join('') + '</div>';
+  h += '<div style="padding:6px 0">' + msgsHTML('AI') + '</div>';
+  if(busy) h += '<div class="hint">Собеседник печатает...</div>';
+  else if(!state.apiKey) h += '<div class="hint">Чтобы начать, вставьте ключ API во вкладке «Профиль».</div>';
+  h += `<div class="box">
+    <textarea id="ai-in" rows="2" placeholder="Пишите по-русски"></textarea>
+    <button class="g" onclick="sendAI()" ${busy ? 'disabled' : ''}>Отправить</button>
+    <button class="g" onclick="clearAI()">Очистить чат</button>
+  </div>`;
+  document.getElementById('view').innerHTML = h;
+}
+
+function setTopic(k){ state.topic = k; save(); renderAI(); }
+function clearAI(){ state.chats.AI = []; save(); renderAI(); }
+
+function systemPrompt(){
+  const t = TOPICS[state.topic].hint;
+  return `You are a friendly German conversation partner for a Russian-speaking learner at level A2-B1.
+The learner writes to you in Russian. Always answer in short, simple German (2-4 sentences), then on a new line write "RU:" followed by a natural Russian translation of your German reply.
+End with one simple question to keep the conversation going. Do not write anything else.
+${t ? 'Topic: ' + t : ''}`;
+}
+
+async function sendAI(){
+  if(busy) return;
+  const input = document.getElementById('ai-in');
+  const text = input.value.trim();
+  if(!text) return;
+  if(!state.apiKey){ alert('Сначала вставьте ключ API во вкладке «Профиль».'); return; }
+
+  state.chats.AI.push({from:'out', text, open:false});
+  save();
+  busy = true;
+  renderAI();
+
+  const hist = state.chats.AI.slice(-20).map(m => ({
+    role: m.from === 'out' ? 'user' : 'assistant',
+    content: m.from === 'out' ? m.text : m.de
+  }));
+
+  try{
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{
+        'content-type':'application/json',
+        'x-api-key': state.apiKey,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({
+        model:'claude-haiku-5-5',
+        max_tokens:400,
+        system: systemPrompt(),
+        messages: hist
+      })
+    });
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error ? data.error.message : 'код ' + r.status);
+    const full = data.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
+    const i = full.indexOf('RU:');
+    const de = i >= 0 ? full.slice(0, i).trim() : full;
+    const ru = i >= 0 ? full.slice(i + 3).trim() : '';
+    state.chats.AI.push({from:'in', de, ru, open:false});
+  } catch(e){
+    state.chats.AI.push({from:'in', de:'Ошибка соединения.', ru:'Причина: ' + e.message + '. Проверьте ключ API и интернет.', open:true});
+  }
+  busy = false;
+  save();
+  renderAI();
+}
+
+// ----- ПРОФИЛЬ -----
+function readFields(){
+  const n = document.getElementById('pn');
+  if(!n) return;
+  state.profile.name = n.value.trim() || 'Ich';
+  state.profile.username = document.getElementById('pu').value.trim().replace(/^@/, '') || 'ich';
+  state.profile.bio = document.getElementById('pb').value;
+  state.profile.avText = document.getElementById('pav').value.trim() || '(ㆆᴗㆆ)';
+  state.apiKey = document.getElementById('pk').value.trim();
+}
+
+function renderMe(){
+  const p = state.profile;
+  const swatches = ['#e8e8e8', '#d6d6d6', '#c4c4c4', '#f5f5f5']
+    .map(c => `<button class="swatch" style="background:${c}" onclick="setBg('${c}')"></button>`).join('');
+  const kaos = ['(◕‿◕)', '(ᵔᴥᵔ)', '(￣▽￣)', '(¬‿¬)', '(╯✧▽✧)╯', '(•̀ᴗ•́)و']
+    .map(k => `<button class="g" onclick="setKao(this.textContent)">${k}</button>`).join('');
+  document.getElementById('view').innerHTML = `<div class="box">
+    <div style="text-align:center">${avatarHTML(p.avatar, p.avText, '#bbb', true)}</div>
+    <label>Аватарка-картинка</label>
+    <input type="file" accept="image/*" onchange="pickImg(this,'avatar')">
+    <label>Аватарка-каомодзи (или выберите готовую)</label>
+    <input id="pav" value="${esc(p.avText)}">
+    <div class="kao">${kaos}</div>
+    <label>Имя</label>
+    <input id="pn" value="${esc(p.name)}">
+    <label>Юзернейм</label>
+    <input id="pu" value="${esc(p.username)}">
+    <label>Описание</label>
+    <textarea id="pb" rows="3">${esc(p.bio)}</textarea>
+    <label>Фон</label>
+    <div>${swatches}</div>
+    <label>Или своя картинка для фона</label>
+    <input type="file" accept="image/*" onchange="pickImg(this,'bg')">
+    <label>Ключ API (для собеседника ИИ). Хранится только в этом телефоне</label>
+    <input id="pk" type="password" value="${esc(state.apiKey)}" placeholder="sk-ant-...">
+    <button class="g" onclick="saveProfile()">Сохранить</button>
+  </div>`;
+}
+
+function setKao(t){ document.getElementById('pav').value = t; }
+function saveProfile(){ readFields(); save(); render(); }
+function setBg(c){ readFields(); state.profile.bg = c; save(); render(); }
+
+// Картинку уменьшаем, чтобы она поместилась в память телефона
+function pickImg(input, kind){
+  const file = input.files[0];
+  if(!file) return;
+  const max = kind === 'avatar' ? 256 : 1080;
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * s);
+      c.height = Math.round(im.height * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', 0.8);
+      readFields();
+      if(kind === 'avatar') state.profile.avatar = data;
+      else state.profile.bg = data;
+      save();
+      render();
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(file);
+}
+
+tickBots();
+render();
+setInterval(refresh, 30000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
+</script>
+</body>
+</html>
