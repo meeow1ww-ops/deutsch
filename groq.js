@@ -1,5 +1,5 @@
 // ===== GROQ: свободные ответы ботов, удаление чатов, новые собеседники =====
-const GROQ_MODEL_NAME = 'llama-3.1-8b-instant';
+const GROQ_MODEL_NAME = 'openai/gpt-oss-20b';
 
 // Характеры: имя собеседника -> как он пишет
 const GROQ_PERSONAS = {
