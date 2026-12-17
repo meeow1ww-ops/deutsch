@@ -1,0 +1,18 @@
+{
+  "name": "Deutsch",
+  "short_name": "Deutsch",
+  "description": "Учим немецкий: лента, переписки и собеседник",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8e8e8",
+  "theme_color": "#9e9e9e",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
